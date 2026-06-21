@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>爽快オプションくじ | Re.Ra.Ku 横須賀モアーズシティ店</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+    background: linear-gradient(160deg, #dff4f0 0%, #e8f4fd 50%, #f0ecfb 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  header {
+    width: 100%;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .store-name { font-size: 13px; font-weight: 600; color: #0F6E56; letter-spacing: 0.02em; }
+  .store-sub  { font-size: 11px; color: #3a3a3a; opacity: 0.7; }
+
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 4px 28px rgba(0,0,0,0.08);
+    width: 92%;
+    max-width: 380px;
+    padding: 2rem 1.5rem 2rem;
+    text-align: center;
+    margin: 0 auto 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card-header h1 { font-size: 24px; font-weight: 700; color: #1a5f7a; margin-bottom: 6px; }
+  .card-header p  { font-size: 13px; color: #666; }
+
+  /* ---- アイコングリッド: 上段2・下段3 ---- */
+  .icons-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin: 1.5rem auto 0.5rem;
+  }
+  .icons-row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .icon-btn {
+    background: #f8fdfc;
+    border: 2px solid #b2e8d8;
+    border-radius: 16px;
+    padding: 14px 8px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 72px;
+    transition: border-color 0.15s, transform 0.1s, background 0.15s;
+    user-select: none;
+  }
+  .icon-btn:hover    { border-color: #5DCAA5; background: #edfaf5; }
+  .icon-btn:active   { transform: scale(0.94); }
+  .icon-btn:disabled { cursor: default; opacity: 0.4; }
+  .icon-btn.selected { border-color: #1D9E75; background: #d6f5ea; opacity: 1; }
+  .icon-btn .emoji   { font-size: 32px; line-height: 1; display: block; }
+  .icon-btn .label   { font-size: 11px; color: #555; }
+
+  @keyframes bounce {
+    0%   { transform: scale(1) rotate(0deg); }
+    30%  { transform: scale(1.4) rotate(-14deg); }
+    65%  { transform: scale(1.15) rotate(10deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+  .icon-btn.bounce .emoji { animation: bounce 0.48s ease; }
+
+  .hint { font-size: 13px; color: #888; margin: 0.75rem 0 0; min-height: 18px; }
+
+  /* ---- 結果 ---- */
+  .result { display: none; margin-top: 1.5rem; animation: fadeUp 0.4s ease; }
+  .result.show { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 「爽快オプション限定」バナー */
+  .result-banner {
+    background: linear-gradient(90deg, #1D9E75, #1a5f7a);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 6px 0;
+    border-radius: 10px 10px 0 0;
+    margin-bottom: -2px;
+  }
+
+  .result-inner {
+    background: linear-gradient(135deg, #e0f8f0 0%, #daeeff 100%);
+    border: 2px solid #5DCAA5;
+    border-radius: 0 0 16px 16px;
+    padding: 1.4rem 1.2rem 1.2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .particle-wrap {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 14px;
+  }
+
+  .rainbow-deco {
+    position: absolute;
+    top: 6px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 26px;
+    pointer-events: none;
+    opacity: 0;
+  }
+  @keyframes rainbow-slide {
+    0%   { opacity: 0; transform: translateX(-50%) translateY(8px); }
+    15%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+    80%  { opacity: 1; }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+  }
+
+  .chosen-icon { font-size: 36px; display: block; margin-bottom: 4px; }
+
+  .result-title {
+    font-size: 22px; font-weight: 700; color: #0e5c47; margin-bottom: 10px;
+  }
+
+  .coupon-badge {
+    display: inline-block;
+    background: #fff;
+    color: #0F6E56;
+    border: 2px solid #5DCAA5;
+    border-radius: 999px;
+    font-size: 22px;
+    font-weight: 700;
+    padding: 8px 30px;
+    margin-bottom: 10px;
+    letter-spacing: 0.02em;
+  }
+
+  .result-msg { font-size: 13px; color: #444; line-height: 1.7; }
+
+  .expiry {
+    display: inline-block;
+    margin-top: 12px;
+    background: rgba(255,255,255,0.5);
+    border: 1px solid #5DCAA5;
+    border-radius: 8px;
+    padding: 5px 16px;
+    font-size: 12px;
+    color: #0F6E56;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  /* ---- 使用済み画面（獲得クーポン表示） ---- */
+  .used-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.5rem 1rem 1.5rem;
+    text-align: center;
+  }
+  .used-screen.show { display: flex; }
+
+  .used-banner {
+    background: linear-gradient(90deg, #1D9E75, #1a5f7a);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 6px 0;
+    width: 100%;
+    border-radius: 10px 10px 0 0;
+    margin-bottom: -2px;
+  }
+
+  .used-coupon-wrap {
+    background: linear-gradient(135deg, #e0f8f0 0%, #daeeff 100%);
+    border: 2px solid #5DCAA5;
+    border-radius: 0 0 16px 16px;
+    width: 100%;
+    padding: 1.2rem 1rem 1.2rem;
+  }
+
+  .used-label { font-size: 13px; color: #555; margin-bottom: 6px; }
+
+  .used-coupon-badge {
+    display: inline-block;
+    background: #fff;
+    color: #0F6E56;
+    border: 2px solid #5DCAA5;
+    border-radius: 999px;
+    font-size: 22px;
+    font-weight: 700;
+    padding: 8px 30px;
+    margin-bottom: 8px;
+    letter-spacing: 0.02em;
+  }
+
+  .used-expiry {
+    display: inline-block;
+    margin-top: 8px;
+    background: rgba(255,255,255,0.5);
+    border: 1px solid #5DCAA5;
+    border-radius: 8px;
+    padding: 5px 16px;
+    font-size: 12px;
+    color: #0F6E56;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  .used-note {
+    font-size: 12px;
+    color: #888;
+    margin-top: 14px;
+    line-height: 1.7;
+  }
+
+  /* ---- パーティクル ---- */
+  .pitem {
+    position: absolute; top: -20px; opacity: 0; font-size: 15px;
+    animation: pfall linear forwards; pointer-events: none;
+  }
+  @keyframes pfall {
+    0%   { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+    80%  { opacity: 1; }
+    100% { opacity: 0; transform: translateY(240px) rotate(540deg) scale(0.5); }
+  }
+
+  .raindrop {
+    position: absolute; top: -10px; opacity: 0; font-size: 12px;
+    animation: rdfall ease-in forwards; pointer-events: none;
+  }
+  @keyframes rdfall {
+    0%   { opacity: 0.9; }
+    100% { opacity: 0; transform: translateY(220px); }
+  }
+
+  footer {
+    font-size: 11px; color: #999;
+    padding: 0 1rem 1.5rem; text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="store-name">Re.Ra.Ku</div>
+    <div class="store-sub">横須賀モアーズシティ店</div>
+  </div>
+</header>
+
+<div class="card" id="main-card">
+
+  <!-- 抽選画面 -->
+  <div id="lottery-screen">
+    <div class="card-header">
+      <h1>✨ 爽快オプションくじ</h1>
+      <p>好きなアイコンをひとつ選んでね</p>
+    </div>
+
+    <!-- 上段2・下段3 -->
+    <div class="icons-wrap" id="grid">
+      <div class="icons-row">
+        <button class="icon-btn" onclick="choose(this,'☔','かさ')">
+          <span class="emoji">☔</span><span class="label">かさ</span>
+        </button>
+        <button class="icon-btn" onclick="choose(this,'🐸','カエル')">
+          <span class="emoji">🐸</span><span class="label">カエル</span>
+        </button>
+      </div>
+      <div class="icons-row">
+        <button class="icon-btn" onclick="choose(this,'💠','あじさい')">
+          <span class="emoji">💠</span><span class="label">あじさい</span>
+        </button>
+        <button class="icon-btn" onclick="choose(this,'🐌','かたつむり')">
+          <span class="emoji">🐌</span><span class="label">かたつむり</span>
+        </button>
+        <button class="icon-btn" onclick="choose(this,'🌈','にじ')">
+          <span class="emoji">🌈</span><span class="label">にじ</span>
+        </button>
+      </div>
+    </div>
+
+    <p class="hint" id="hint">下の5つから選んでみよう！</p>
+
+    <div class="result" id="result">
+      <div class="result-banner">🌿 爽快オプション限定 🌿</div>
+      <div class="result-inner">
+        <div class="particle-wrap" id="particles"></div>
+        <div class="rainbow-deco" id="rainbow-deco">🌈</div>
+        <span class="chosen-icon" id="chosen-icon"></span>
+        <div class="result-title" id="result-title"></div>
+        <div class="coupon-badge" id="coupon-badge"></div>
+        <div class="result-msg" id="result-msg"></div>
+        <div class="expiry">有効期限：2026年6月30日</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2回目以降：獲得クーポン表示 -->
+  <div class="used-screen" id="used-screen">
+    <div class="used-banner">🌿 爽快オプション限定 🌿</div>
+    <div class="used-coupon-wrap">
+      <div class="used-label">あなたの獲得クーポン 🎉</div>
+      <div class="used-coupon-badge" id="used-coupon-badge">—</div>
+      <div class="expiry used-expiry">有効期限：2026年6月30日</div>
+    </div>
+    <div class="used-note">
+      スタッフにこの画面をご提示ください。<br>
+      Re.Ra.Ku 横須賀モアーズシティ店
+    </div>
+  </div>
+
+</div>
+
+<footer>※このクーポンは1端末につき1回限り有効です。</footer>
+
+<script>
+  const LS_KEY   = 'reraku_yokosuka_rainy2026';
+  const LS_PRIZE = 'reraku_yokosuka_rainy2026_prize';
+
+  const prizes = [
+    { label: '100円引き',    weight: 70, msg: 'スタッフにこの画面をご提示ください✨',       tier: 1 },
+    { label: '300円引き',    weight: 15, msg: 'ぜひご来店時にお使いください🍀',             tier: 2 },
+    { label: '500円引き',    weight: 10, msg: 'お得にご利用いただけます🎁',                 tier: 3 },
+    { label: '半額クーポン',  weight:  3, msg: '今日は大当たり！スタッフにご提示ください🎉', tier: 4 },
+    { label: '10分無料',     weight:  2, msg: '延長10分を無料でどうぞ🌟',                  tier: 5 },
+  ];
+
+  const CONF_ITEMS = ['💧','🌿','💠','🫧','💙','🩵'];
+
+  function init() {
+    const used  = localStorage.getItem(LS_KEY);
+    const saved = localStorage.getItem(LS_PRIZE);
+    if (used && saved) {
+      document.getElementById('lottery-screen').style.display = 'none';
+      document.getElementById('used-coupon-badge').textContent = saved;
+      document.getElementById('used-screen').classList.add('show');
+    }
+  }
+
+  function drawPrize() {
+    const total = prizes.reduce((s, p) => s + p.weight, 0);
+    let r = Math.random() * total;
+    for (const p of prizes) { r -= p.weight; if (r <= 0) return p; }
+    return prizes[0];
+  }
+
+  function choose(btn, emoji, name) {
+    document.querySelectorAll('.icon-btn').forEach(b => { b.disabled = true; b.classList.remove('selected'); });
+    btn.classList.add('selected', 'bounce');
+    document.getElementById('hint').textContent = name + ' を選んだね！';
+    setTimeout(() => showResult(emoji, drawPrize()), 500);
+  }
+
+  function showResult(emoji, prize) {
+    localStorage.setItem(LS_KEY,   '1');
+    localStorage.setItem(LS_PRIZE, prize.label);
+
+    document.getElementById('chosen-icon').textContent  = emoji;
+    document.getElementById('result-title').textContent = '🎉 当たり！';
+    document.getElementById('coupon-badge').textContent = prize.label;
+    document.getElementById('result-msg').textContent   = prize.msg;
+    document.getElementById('result').classList.add('show');
+
+    if (prize.tier >= 3) {
+      spawnConfetti(CONF_ITEMS, prize.tier >= 4 ? 28 : 16);
+      showRainbow();
+    } else if (prize.tier === 2) {
+      spawnConfetti(['💧','🌿','💠','🫧'], 10);
+    } else {
+      spawnRain();
+    }
+  }
+
+  function showRainbow() {
+    const el = document.getElementById('rainbow-deco');
+    el.style.animation = 'none';
+    el.offsetHeight;
+    el.style.animation = 'rainbow-slide 2.4s ease forwards';
+  }
+
+  function spawnConfetti(items, count) {
+    const wrap = document.getElementById('particles');
+    wrap.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('span');
+      el.className = 'pitem';
+      el.textContent = items[i % items.length];
+      el.style.left = (4 + Math.random() * 92) + '%';
+      el.style.animationDelay    = (Math.random() * 0.5) + 's';
+      el.style.animationDuration = (1.0 + Math.random() * 0.9) + 's';
+      wrap.appendChild(el);
+    }
+  }
+
+  function spawnRain() {
+    const wrap = document.getElementById('particles');
+    wrap.innerHTML = '';
+    const drops = ['💧','💧','🌧','💧','🌂'];
+    for (let i = 0; i < 10; i++) {
+      const el = document.createElement('span');
+      el.className = 'raindrop';
+      el.textContent = drops[i % drops.length];
+      el.style.left = (5 + Math.random() * 90) + '%';
+      el.style.animationDelay    = (i * 0.1) + 's';
+      el.style.animationDuration = (0.7 + Math.random() * 0.5) + 's';
+      wrap.appendChild(el);
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
